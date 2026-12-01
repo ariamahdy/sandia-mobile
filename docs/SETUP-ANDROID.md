@@ -101,5 +101,5 @@ Measured on 2026-11-01: `test:stability` took 225 s on the emulator above and 15
 | `npm run fetch:demo-app` fails with a network error | The download was cut once after five minutes here; run it again, it leaves no partial file. Behind a proxy, Node's `fetch` uses `HTTPS_PROXY` only with `NODE_USE_ENV_PROXY=1`. |
 | `adb devices` shows `offline` right after starting the emulator | It is still booting; wait for `sys.boot_completed` to print `1`. |
 | The first test sees the launcher instead of the app | Fixed in the app reset in `src/hooks`, which waits for the app to be in the foreground (D12, D34 in [ARCHITECTURE.md](ARCHITECTURE.md)). |
-| Every session fails with `Could not find 'apksigner.jar'` | Android Build Tools are missing; install `build-tools;36.0.0` (step 2). |
+| Every session fails with `Could not find 'apksigner.jar'` | Android Build Tools are missing (`npm run doctor` fails on `build-tools`); install `build-tools;36.0.0` (step 2). |
 | `doctor` fails on `appium-driver` | The UiAutomator2 driver comes with `npm ci`; run it again after pulling a dependency change. |
