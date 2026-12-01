@@ -13,13 +13,14 @@ The SDK lives in `~/Library/Android/sdk`. Install the packages with `sdkmanager`
 
 ```bash
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "platforms;android-36" \
+sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;36.0.0" "emulator" "platforms;android-36" \
   "system-images;android-36;google_apis;arm64-v8a" "cmdline-tools;latest"
 ```
 
 | Package | Version verified |
 |---|---|
 | `platform-tools` | 37.0.1 |
+| `build-tools;36.0.0` | 36.0.0, verified on 2026-12-01 with a real device; UiAutomator2 needs its `apksigner`, without it every session fails |
 | `emulator` | 37.2.13 (stable channel) |
 | `platforms;android-36` | 2 |
 | `system-images;android-36;google_apis;arm64-v8a` | rev 7, about 1.5 GB with the emulator |
@@ -98,4 +99,5 @@ Measured on 2026-11-01: `test:stability` took 225 s on the emulator above and 15
 | `npm run fetch:demo-app` fails with a network error | The download was cut once after five minutes here; run it again, it leaves no partial file. Behind a proxy, Node's `fetch` uses `HTTPS_PROXY` only with `NODE_USE_ENV_PROXY=1`. |
 | `adb devices` shows `offline` right after starting the emulator | It is still booting; wait for `sys.boot_completed` to print `1`. |
 | The first test sees the launcher instead of the app | Fixed in the before-test hook, which waits for the app to be in the foreground (D12 in [ARCHITECTURE.md](ARCHITECTURE.md)). |
+| Every session fails with `Could not find 'apksigner.jar'` | Android Build Tools are missing; install `build-tools;36.0.0` (step 2). |
 | `doctor` fails on `appium-driver` | The UiAutomator2 driver comes with `npm ci`; run it again after pulling a dependency change. |
