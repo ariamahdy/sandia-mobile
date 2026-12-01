@@ -11,6 +11,10 @@ updates:
           - "@wdio/*"
           - "webdriverio"
           - "eslint-plugin-wdio"
+      appium:
+        patterns:
+          - "appium"
+          - "appium-*-driver"
     ignore:
       - dependency-name: typescript
   - package-ecosystem: github-actions
