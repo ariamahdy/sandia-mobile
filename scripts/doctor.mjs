@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { evaluateChecks } from './lib/doctor-core.mjs';
 
@@ -23,6 +23,7 @@ const checks = evaluateChecks({
   driverPin: packageJson.devDependencies['appium-uiautomator2-driver'],
   env: { ...fileEnv, ...process.env },
   fileExists: (path) => existsSync(path),
+  listDir: (path) => (existsSync(path) ? readdirSync(path) : []),
   run: (cmd, args) => {
     const result = spawnSync(cmd, args, { encoding: 'utf8' });
     return { status: result.error ? -2 : (result.status ?? -1), stdout: result.stdout ?? '' };

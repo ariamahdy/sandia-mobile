@@ -9,6 +9,7 @@ type Probe = {
   driverPin: string;
   env: Record<string, string | undefined>;
   fileExists: (path: string) => boolean;
+  listDir: (path: string) => string[];
   run: (cmd: string, args: string[]) => RunResult;
 };
 type Check = { name: string; ok: boolean; hint?: string };
@@ -25,6 +26,7 @@ const healthy = (overrides: Partial<Probe> = {}): Probe => ({
   driverPin: '8.7.0',
   env: { ANDROID_HOME: '/sdk', APP_PATH: 'apps/demo.apk' },
   fileExists: () => true,
+  listDir: () => ['36.0.0'],
   run: (cmd, args) => {
     if (cmd === 'adb' && args[0] === 'devices') return ok('List of devices attached\nemulator-5554\tdevice\n\n');
     if (cmd === 'node') return ok('{"uiautomator2":{"version":"8.7.0"}}');
@@ -45,7 +47,7 @@ describe('evaluateChecks', () => {
     const checks = evaluateChecks(healthy());
     assert.deepEqual(
       checks.map((c) => c.name),
-      ['node', 'java', 'android-home', 'adb', 'device', 'appium-driver', 'app-path'],
+      ['node', 'java', 'android-home', 'build-tools', 'adb', 'device', 'appium-driver', 'app-path'],
     );
     assert.ok(checks.every((c) => c.ok && c.hint === undefined), JSON.stringify(checks));
   });
@@ -68,6 +70,15 @@ describe('evaluateChecks', () => {
     assert.equal(byName(evaluateChecks(healthy({ env: { APP_PATH: 'a.apk' } })), 'android-home').ok, false);
     const fileExists = (path: string) => path !== '/sdk';
     assert.equal(byName(evaluateChecks(healthy({ fileExists })), 'android-home').ok, false);
+  });
+
+  it('reports build-tools missing, or present without apksigner.jar, with the sdkmanager package to install', async () => {
+    const { evaluateChecks } = await load();
+    const none = byName(evaluateChecks(healthy({ listDir: () => [] })), 'build-tools');
+    assert.equal(none.ok, false);
+    assert.match(none.hint ?? '', /build-tools;36\.0\.0/);
+    const fileExists = (path: string) => !path.endsWith('apksigner.jar');
+    assert.equal(byName(evaluateChecks(healthy({ fileExists })), 'build-tools').ok, false);
   });
 
   it('reports adb missing, and then no device check result as ok', async () => {
