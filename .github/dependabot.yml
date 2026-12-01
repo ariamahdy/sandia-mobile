@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     versioning-strategy: increase
+    groups:
+      wdio:
+        patterns:
+          - "@wdio/*"
+          - "webdriverio"
+          - "eslint-plugin-wdio"
     ignore:
       - dependency-name: typescript
   - package-ecosystem: github-actions
