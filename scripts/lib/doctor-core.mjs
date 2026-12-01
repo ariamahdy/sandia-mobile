@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 const major = (version) => version.replace(/^v/, '').trim().split('.')[0];
 const pass = (name) => ({ name, ok: true });
 const fail = (name, hint) => ({ name, ok: false, hint });
@@ -33,6 +35,18 @@ export function evaluateChecks(probe) {
     androidHome !== undefined && androidHome !== '' && probe.fileExists(androidHome)
       ? pass('android-home')
       : fail('android-home', 'ANDROID_HOME is not set or does not exist; point it at the Android SDK (see docs/SETUP-ANDROID.md).'),
+  );
+
+  const hasApksigner =
+    androidHome !== undefined &&
+    androidHome !== '' &&
+    probe.listDir(join(androidHome, 'build-tools')).some((version) =>
+      probe.fileExists(join(androidHome, 'build-tools', version, 'lib', 'apksigner.jar')),
+    );
+  checks.push(
+    hasApksigner
+      ? pass('build-tools')
+      : fail('build-tools', 'No build-tools with lib/apksigner.jar in ANDROID_HOME; UiAutomator2 needs it. Run: sdkmanager "build-tools;36.0.0".'),
   );
 
   const adbFound = probe.run('adb', ['version']).status === 0;

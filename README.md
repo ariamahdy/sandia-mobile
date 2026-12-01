@@ -28,7 +28,7 @@ npm run fetch:demo-app
 npm run test:android
 ```
 
-Fill `DEVICE_NAME` and `PLATFORM_VERSION` in `.env` first (for the emulator in the setup guide: `sandia_api36` and `16`). `npm ci` also installs the Appium UiAutomator2 driver, which is a pinned devDependency. `npm run doctor` checks Node, Java, the SDK, `adb`, a connected device, the driver and `APP_PATH`, with one fix hint per failure.
+Fill `DEVICE_NAME` and `PLATFORM_VERSION` in `.env` first (for the emulator in the setup guide: `sandia_api36` and `16`). `npm ci` also installs the Appium UiAutomator2 driver, which is a pinned devDependency. `npm run doctor` checks Node, Java, the SDK and its build-tools (`apksigner`), `adb`, a connected device, the driver and `APP_PATH`, with one fix hint per failure.
 
 Turn on Do Not Disturb on a real device before a run (manual, not checked by `doctor`): a notification banner takes taps meant for the top of the app screen, and the test then fails on a step it never reached.
 

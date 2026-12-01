@@ -5,7 +5,7 @@ The company laptop runs only the private apps (`AUT=uat`) on a real Android devi
 ## 1. Tools
 
 - Node 26 (`.nvmrc`), Git for Windows (its `sh` runs the git hooks), and a JDK with `java -version` working.
-- Android SDK command-line tools without Android Studio: unpack them so that `sdkmanager` sits in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin`, then install `platform-tools` with `sdkmanager --sdk_root="%LOCALAPPDATA%\Android\Sdk" "platform-tools"`. The emulator and system images are not needed for a real device.
+- Android SDK command-line tools without Android Studio: unpack them so that `sdkmanager` sits in `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin`, then install `platform-tools` and `build-tools;36.0.0` (UiAutomator2 needs its `apksigner`) with `sdkmanager --sdk_root="%LOCALAPPDATA%\Android\Sdk" "platform-tools" "build-tools;36.0.0"`. The emulator and system images are not needed for a real device.
 - User environment variables (no admin rights needed), then open a new terminal:
 
 ```powershell
