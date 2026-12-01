@@ -26,6 +26,8 @@ sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;36.0.0" "emu
 | `system-images;android-36;google_apis;arm64-v8a` | rev 7, about 1.5 GB with the emulator |
 | `cmdline-tools;latest` | 23.0 |
 
+Real device only (no emulator): install just `platform-tools`, `build-tools;36.0.0`, `platforms;android-36` and `cmdline-tools;latest`, and skip section 4. Verified on 2026-12-01 on an Apple Silicon Mac mini with the SDK installed through Homebrew `android-commandlinetools` and `sdkmanager --sdk_root="$ANDROID_HOME"`.
+
 Pick the image for your CPU: `arm64-v8a` on Apple Silicon, `x86_64` on Intel or AMD (CI uses `x86_64`). API 36 (Android 16) is used because the demo app targets SDK 36; the newer API 37 images were mostly `ps16k` variants at the time and not tried with the pinned UiAutomator2 driver.
 
 `sdkmanager` asks to accept licenses the first time; the files land in `$ANDROID_HOME/licenses`. It now prints a deprecation warning pointing to a new `android sdk` command; that command was not tried here, `sdkmanager` still works.
@@ -98,6 +100,6 @@ Measured on 2026-11-01: `test:stability` took 225 s on the emulator above and 15
 | `sdkmanager --list` runs for minutes without output | Seen here for more than 12 minutes while the repository answered in under a second. Install the packages by name (step 2) instead of listing them. |
 | `npm run fetch:demo-app` fails with a network error | The download was cut once after five minutes here; run it again, it leaves no partial file. Behind a proxy, Node's `fetch` uses `HTTPS_PROXY` only with `NODE_USE_ENV_PROXY=1`. |
 | `adb devices` shows `offline` right after starting the emulator | It is still booting; wait for `sys.boot_completed` to print `1`. |
-| The first test sees the launcher instead of the app | Fixed in the before-test hook, which waits for the app to be in the foreground (D12 in [ARCHITECTURE.md](ARCHITECTURE.md)). |
+| The first test sees the launcher instead of the app | Fixed in the app reset in `src/hooks`, which waits for the app to be in the foreground (D12, D34 in [ARCHITECTURE.md](ARCHITECTURE.md)). |
 | Every session fails with `Could not find 'apksigner.jar'` | Android Build Tools are missing; install `build-tools;36.0.0` (step 2). |
 | `doctor` fails on `appium-driver` | The UiAutomator2 driver comes with `npm ci`; run it again after pulling a dependency change. |
