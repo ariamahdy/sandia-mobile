@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/ariamahdy/sandia-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/ariamahdy/sandia-mobile/actions/workflows/ci.yml)
 
-Native and hybrid Android app tests with WebdriverIO 10, TypeScript (strict) and Appium 3. Sibling of `sandia-website`, built to the same rules.
+Android app tests with WebdriverIO 10, TypeScript (strict) and Appium 3, built for native and hybrid apps; webview tests are not covered yet (R8 in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)). Sibling of `sandia-website`, built to the same rules.
 
 - Typed, layered architecture with import rules enforced by ESLint and proven by `npm run verify:lint`.
 - Page objects with selector maps per platform and atomic actions; specs read as a list of allure `step`s.
 - Env validated before a session starts; every missing variable is reported at once.
-- Per-test app reset; screenshot and page source saved for every failure.
+- App data cleared once per spec file and the app restarted before each test; screenshot and page source saved for every failure.
 - Leak guard and git hooks for a public repo that sits next to private test code.
 
 ## Requirements
@@ -62,7 +62,7 @@ src/
   hooks/         per-test app reset, failure screenshot and page source
 tests/
   unit/          core logic and scripts, no device
-  e2e/demo/      demo app suite
+  e2e/demo/      demo app suite; a spec folder may add one `<name>.flow.ts` per menu with shared steps (D32)
 scripts/         guard, private-guard, doctor, error-share, fetch-demo-app, lint-rule check
 apps/            demo app facts (README.md); downloaded binaries are gitignored
 docs/            ARCHITECTURE.md, setup guides
