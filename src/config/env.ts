@@ -9,7 +9,7 @@ export type Credentials = { username: string; password: string };
 
 export type Env = {
   aut: Aut;
-  appPath: string;
+  appPath?: string;
   deviceName: string;
   platformVersion: string;
   appiumHost: string;
@@ -49,7 +49,13 @@ const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
 
 const commonSchema = z.object({
   AUT: oneOf(['demo', 'uat'], 'must be demo or uat'),
-  APP_PATH: text().refine(isFile, { error: (issue) => `file not found: ${String(issue.input)}` }),
+  APP_PATH: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .refine(isFile, { error: (issue) => `file not found: ${String(issue.input)}` })
+      .optional(),
+  ),
   DEVICE_NAME: text(),
   PLATFORM_VERSION: text(),
   APPIUM_HOST: text(),
@@ -101,7 +107,7 @@ export function loadEnv(platform: Platform, source: NodeJS.ProcessEnv = process.
 
   const base = {
     aut: common.data.AUT,
-    appPath: common.data.APP_PATH,
+    ...(common.data.APP_PATH === undefined ? {} : { appPath: common.data.APP_PATH }),
     deviceName: common.data.DEVICE_NAME,
     platformVersion: common.data.PLATFORM_VERSION,
     appiumHost: common.data.APPIUM_HOST,

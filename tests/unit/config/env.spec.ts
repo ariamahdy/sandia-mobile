@@ -56,7 +56,6 @@ describe('loadEnv', () => {
     const issues = issuesOf(() => loadEnv('android', {}));
     for (const key of [
       'AUT',
-      'APP_PATH',
       'DEVICE_NAME',
       'PLATFORM_VERSION',
       'APPIUM_HOST',
@@ -67,6 +66,7 @@ describe('loadEnv', () => {
     ]) {
       assert.ok(issues.includes(`${key}: missing`), `${key} not reported in ${JSON.stringify(issues)}`);
     }
+    assert.ok(!issues.some((issue) => issue.startsWith('APP_PATH')), `APP_PATH reported in ${JSON.stringify(issues)}`);
   });
 
   it('treats an empty value as missing', () => {
@@ -137,6 +137,13 @@ describe('loadEnv', () => {
     assert.deepEqual(issuesOf(() => loadEnv('android', { ...android, APP_PATH: missingPath })), [
       `APP_PATH: file not found: ${missingPath}`,
     ]);
+  });
+
+  it('APP_PATH is optional: unset or blank means the app already installed on the device', () => {
+    const withoutApp = Object.fromEntries(Object.entries(android).filter(([key]) => key !== 'APP_PATH'));
+    assert.equal(loadEnv('android', withoutApp).appPath, undefined);
+    assert.equal(loadEnv('android', { ...android, APP_PATH: '  ' }).appPath, undefined);
+    assert.equal(loadEnv('ios', { ...ios, APP_PATH: '' }).appPath, undefined);
   });
 
   it('UDID is optional and passed through when set', () => {

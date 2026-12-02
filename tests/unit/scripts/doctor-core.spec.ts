@@ -115,9 +115,8 @@ describe('evaluateChecks', () => {
     assert.match(other.hint ?? '', /8\.6\.0.*8\.7\.0/);
   });
 
-  it('reports APP_PATH unset or missing, including a path with spaces', async () => {
+  it('reports a missing APP_PATH file, including a path with spaces', async () => {
     const { evaluateChecks } = await load();
-    assert.equal(byName(evaluateChecks(healthy({ env: { ANDROID_HOME: '/sdk' } })), 'app-path').ok, false);
     const path = 'C:\\Users\\Test User\\apps\\demo app.apk';
     const check = byName(
       evaluateChecks(healthy({ env: { ANDROID_HOME: '/sdk', APP_PATH: path }, fileExists: (p) => p !== path })),
@@ -126,5 +125,55 @@ describe('evaluateChecks', () => {
     assert.equal(check.ok, false);
     assert.ok(check.hint?.includes(path));
     assert.match(check.hint ?? '', /fetch:demo-app/);
+  });
+
+  describe('without APP_PATH', () => {
+    const installedEnv = { ANDROID_HOME: '/sdk', APP_PACKAGE: 'com.example.app' };
+    const packages =
+      (stdout: string, calls: string[][] = []) =>
+      (cmd: string, args: string[]): RunResult => {
+        if (cmd === 'adb' && args.includes('pm')) {
+          calls.push(args);
+          return ok(stdout);
+        }
+        return healthy().run(cmd, args);
+      };
+
+    it('checks that APP_PACKAGE is installed on the device instead of the APK file', async () => {
+      const { evaluateChecks } = await load();
+      const calls: string[][] = [];
+      const checks = evaluateChecks(healthy({ env: installedEnv, run: packages('package:com.example.app\n', calls) }));
+      assert.equal(checks.some((c) => c.name === 'app-path'), false);
+      assert.equal(byName(checks, 'app-installed').ok, true);
+      assert.deepEqual(calls, [['shell', 'pm', 'list', 'packages', 'com.example.app']]);
+    });
+
+    it('reports an app that is not installed, also when only a longer package matches', async () => {
+      const { evaluateChecks } = await load();
+      for (const stdout of ['', 'package:com.example.app.debug\n']) {
+        const check = byName(evaluateChecks(healthy({ env: installedEnv, run: packages(stdout) })), 'app-installed');
+        assert.equal(check.ok, false, stdout);
+        assert.match(check.hint ?? '', /com\.example\.app is not installed.*APP_PATH/);
+      }
+    });
+
+    it('targets UDID when it is set', async () => {
+      const { evaluateChecks } = await load();
+      const calls: string[][] = [];
+      evaluateChecks(healthy({ env: { ...installedEnv, UDID: 'R58N12345' }, run: packages('package:com.example.app', calls) }));
+      assert.deepEqual(calls, [['-s', 'R58N12345', 'shell', 'pm', 'list', 'packages', 'com.example.app']]);
+    });
+
+    it('reports APP_PACKAGE unset, and no device to check', async () => {
+      const { evaluateChecks } = await load();
+      const unset = byName(evaluateChecks(healthy({ env: { ANDROID_HOME: '/sdk' } })), 'app-installed');
+      assert.equal(unset.ok, false);
+      assert.match(unset.hint ?? '', /APP_PATH or APP_PACKAGE/);
+      const noDevice = (cmd: string, args: string[]): RunResult =>
+        cmd === 'adb' && args[0] === 'devices' ? ok('List of devices attached\n\n') : healthy().run(cmd, args);
+      const offline = byName(evaluateChecks(healthy({ env: installedEnv, run: noDevice })), 'app-installed');
+      assert.equal(offline.ok, false);
+      assert.match(offline.hint ?? '', /device/);
+    });
   });
 });

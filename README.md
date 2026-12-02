@@ -28,7 +28,7 @@ npm run fetch:demo-app
 npm run test:android
 ```
 
-Fill `DEVICE_NAME` and `PLATFORM_VERSION` in `.env` first (for the emulator in the setup guide: `sandia_api36` and `16`). `npm ci` also installs the Appium UiAutomator2 driver, which is a pinned devDependency. `npm run doctor` checks Node, Java, the SDK and its build-tools (`apksigner`), `adb`, a connected device, the driver and `APP_PATH`, with one fix hint per failure.
+Fill `DEVICE_NAME` and `PLATFORM_VERSION` in `.env` first (for the emulator in the setup guide: `sandia_api36` and `16`). `npm ci` also installs the Appium UiAutomator2 driver, which is a pinned devDependency. `npm run doctor` checks Node, Java, the SDK and its build-tools (`apksigner`), `adb`, a connected device, the driver and `APP_PATH` (or, when it is empty, that `APP_PACKAGE` is installed on the device), with one fix hint per failure.
 
 Turn on Do Not Disturb on a real device before a run (manual, not checked by `doctor`): a notification banner takes taps meant for the top of the app screen, and the test then fails on a step it never reached.
 
@@ -41,7 +41,7 @@ The platform is chosen by the command (`test:android` or `test:ios`), not by a v
 | Variable | Meaning |
 |---|---|
 | `AUT` | `demo` (public demo app) or `uat` (private app in `private/`) |
-| `APP_PATH` | APK path; `apps/android.wdio.native.app.v2.2.0.apk` after `npm run fetch:demo-app` |
+| `APP_PATH` | APK path; `apps/android.wdio.native.app.v2.2.0.apk` after `npm run fetch:demo-app`. Optional: empty means the app already installed on the device is started, nothing is installed (D40) |
 | `DEVICE_NAME`, `PLATFORM_VERSION` | target device name and Android version |
 | `APPIUM_HOST`, `APPIUM_PORT` | Appium server started by the run (`127.0.0.1`, `4723`) |
 | `APP_PACKAGE`, `APP_ACTIVITY` | Android only (`com.wdiodemoapp`, `com.wdiodemoapp.MainActivity`) |
