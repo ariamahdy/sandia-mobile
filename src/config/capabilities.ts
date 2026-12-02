@@ -4,7 +4,7 @@ export function buildCapabilities(platform: Platform, env: Env): WebdriverIO.Cap
   const common = {
     'appium:deviceName': env.deviceName,
     'appium:platformVersion': env.platformVersion,
-    'appium:app': env.appPath,
+    ...(env.appPath === undefined ? {} : { 'appium:app': env.appPath }),
     'appium:noReset': env.noReset,
     ...(env.udid === undefined ? {} : { 'appium:udid': env.udid }),
   };

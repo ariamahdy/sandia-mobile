@@ -1,9 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { buildCapabilities, type Env } from '@config';
 
-const env: Env = {
+const installed: Env = {
   aut: 'demo',
-  appPath: '/apps/demo app.apk',
   deviceName: 'test-device',
   platformVersion: '16',
   appiumHost: '127.0.0.1',
@@ -12,6 +11,8 @@ const env: Env = {
   appId: 'com.example.demo',
   appActivity: '.MainActivity',
 };
+
+const env: Env = { ...installed, appPath: '/apps/demo app.apk' };
 
 describe('buildCapabilities', () => {
   it('prefixes every vendor key with appium:', () => {
@@ -64,5 +65,11 @@ describe('buildCapabilities', () => {
     assert.equal(caps['appium:deviceName'], 'test-device');
     assert.equal(caps['appium:platformVersion'], '16');
     assert.equal(caps['appium:app'], '/apps/demo app.apk');
+  });
+
+  it('omits appium:app when no APP_PATH is set, so the installed app is started', () => {
+    for (const platform of ['android', 'ios'] as const) {
+      assert.equal('appium:app' in buildCapabilities(platform, installed), false, platform);
+    }
   });
 });
