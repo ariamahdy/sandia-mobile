@@ -14,6 +14,18 @@ const installedDriverVersion = (probe) => {
   }
 };
 
+const installedAppCheck = (probe, deviceReady) => {
+  const appPackage = probe.env.APP_PACKAGE?.trim() ?? '';
+  if (appPackage === '') return fail('app-installed', 'Set APP_PATH or APP_PACKAGE; neither is set.');
+  if (!deviceReady) return fail('app-installed', `Cannot check that ${appPackage} is installed: no device is ready.`);
+  const udid = probe.env.UDID?.trim() ?? '';
+  const target = udid === '' ? [] : ['-s', udid];
+  const listed = probe.run('adb', [...target, 'shell', 'pm', 'list', 'packages', appPackage]).stdout.split('\n');
+  return listed.some((line) => line.trim() === `package:${appPackage}`)
+    ? pass('app-installed')
+    : fail('app-installed', `${appPackage} is not installed on the device; install it or set APP_PATH to its APK.`);
+};
+
 export function evaluateChecks(probe) {
   const checks = [];
   const wanted = major(probe.nvmrc);
@@ -53,7 +65,8 @@ export function evaluateChecks(probe) {
   checks.push(adbFound ? pass('adb') : fail('adb', 'adb not found; add $ANDROID_HOME/platform-tools to PATH.'));
 
   const devices = adbFound ? probe.run('adb', ['devices']).stdout.split('\n').slice(1) : [];
-  if (devices.some((line) => /\tdevice\s*$/.test(line))) {
+  const deviceReady = devices.some((line) => /\tdevice\s*$/.test(line));
+  if (deviceReady) {
     checks.push(pass('device'));
   } else if (devices.some((line) => /\tunauthorized\s*$/.test(line))) {
     checks.push(fail('device', 'The device is unauthorized; unlock it and allow USB debugging for this computer.'));
@@ -70,9 +83,9 @@ export function evaluateChecks(probe) {
       : fail('appium-driver', `uiautomator2 driver is ${driver ?? 'not installed'}; package.json pins ${probe.driverPin}; run "npm ci".`),
   );
 
-  const appPath = probe.env.APP_PATH;
-  if (appPath === undefined || appPath === '') {
-    checks.push(fail('app-path', 'APP_PATH is not set in .env; copy .env.example to .env.'));
+  const appPath = probe.env.APP_PATH?.trim() ?? '';
+  if (appPath === '') {
+    checks.push(installedAppCheck(probe, deviceReady));
   } else {
     checks.push(
       probe.fileExists(appPath)
