@@ -8,6 +8,7 @@ const installed: Env = {
   appiumHost: '127.0.0.1',
   appiumPort: 4723,
   noReset: false,
+  clearDataEachTest: false,
   appId: 'com.example.demo',
   appActivity: '.MainActivity',
 };

@@ -15,6 +15,7 @@ export type Env = {
   appiumHost: string;
   appiumPort: number;
   noReset: boolean;
+  clearDataEachTest: boolean;
   appId: string;
   appActivity?: string;
   udid?: string;
@@ -66,6 +67,13 @@ const commonSchema = z.object({
     .transform(Number),
   UDID: z.preprocess(blankToUndefined, z.string().optional()),
   NO_RESET: oneOf(['true', 'false'], 'must be true or false').transform((value) => value === 'true'),
+  CLEAR_DATA_EACH_TEST: z.preprocess(
+    blankToUndefined,
+    z
+      .enum(['true', 'false'], { error: 'must be true or false' })
+      .optional()
+      .transform((value) => value === 'true'),
+  ),
 });
 
 const androidSchema = z.object({ APP_PACKAGE: text(), APP_ACTIVITY: text() });
@@ -95,13 +103,18 @@ export function loadEnv(platform: Platform, source: NodeJS.ProcessEnv = process.
   const uatApp = isUat ? uatAppSchema.safeParse(source) : undefined;
   const device = platform === 'android' ? android : ios;
 
+  const clearNeedsReset =
+    common.success && common.data.CLEAR_DATA_EACH_TEST && common.data.NO_RESET
+      ? ['CLEAR_DATA_EACH_TEST: needs NO_RESET=false']
+      : [];
   const issues = [
     ...issuesOf(common),
+    ...clearNeedsReset,
     ...issuesOf(device),
     ...(auth ? issuesOf(auth) : []),
     ...(uatApp ? issuesOf(uatApp) : []),
   ];
-  if (!common.success || !device.success || (auth && !auth.success) || (uatApp && !uatApp.success)) {
+  if (!common.success || clearNeedsReset.length > 0 || !device.success || (auth && !auth.success) || (uatApp && !uatApp.success)) {
     throw new EnvError(platform, issues);
   }
 
@@ -113,6 +126,7 @@ export function loadEnv(platform: Platform, source: NodeJS.ProcessEnv = process.
     appiumHost: common.data.APPIUM_HOST,
     appiumPort: common.data.APPIUM_PORT,
     noReset: common.data.NO_RESET,
+    clearDataEachTest: common.data.CLEAR_DATA_EACH_TEST,
     ...(common.data.UDID === undefined ? {} : { udid: common.data.UDID }),
     ...(auth?.success ? { auth: { username: auth.data.AUTH_USERNAME, password: auth.data.AUTH_PASSWORD } } : {}),
     ...(uatApp?.success ? { uatApp: uatApp.data.UAT_APP } : {}),

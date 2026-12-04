@@ -117,6 +117,25 @@ describe('loadEnv', () => {
     assert.deepEqual(issuesOf(() => loadEnv('android', { ...android, AUT: 'prod' })), ['AUT: must be demo or uat']);
   });
 
+  it('CLEAR_DATA_EACH_TEST defaults to false', () => {
+    assert.equal(loadEnv('android', android).clearDataEachTest, false);
+    assert.equal(loadEnv('android', { ...android, CLEAR_DATA_EACH_TEST: '' }).clearDataEachTest, false);
+    assert.equal(loadEnv('android', { ...android, CLEAR_DATA_EACH_TEST: 'true' }).clearDataEachTest, true);
+  });
+
+  it('CLEAR_DATA_EACH_TEST must be the string true or false', () => {
+    assert.deepEqual(issuesOf(() => loadEnv('android', { ...android, CLEAR_DATA_EACH_TEST: 'yes' })), [
+      'CLEAR_DATA_EACH_TEST: must be true or false',
+    ]);
+  });
+
+  it('CLEAR_DATA_EACH_TEST needs NO_RESET=false', () => {
+    assert.deepEqual(
+      issuesOf(() => loadEnv('android', { ...android, NO_RESET: 'true', CLEAR_DATA_EACH_TEST: 'true' })),
+      ['CLEAR_DATA_EACH_TEST: needs NO_RESET=false'],
+    );
+  });
+
   it('NO_RESET must be the string true or false', () => {
     assert.deepEqual(issuesOf(() => loadEnv('android', { ...android, NO_RESET: 'yes' })), [
       'NO_RESET: must be true or false',

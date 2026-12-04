@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { UAT_APP_PATTERN } from './env';
 
-const APP_KEYS = ['APP_PATH', 'APP_PACKAGE', 'APP_ACTIVITY', 'BUNDLE_ID'];
+const APP_KEYS = ['APP_PATH', 'APP_PACKAGE', 'APP_ACTIVITY', 'BUNDLE_ID', 'CLEAR_DATA_EACH_TEST'];
 
 export function uatSource(source: NodeJS.ProcessEnv, root: string): NodeJS.ProcessEnv {
   if (source.AUT?.trim() !== 'uat') return source;
