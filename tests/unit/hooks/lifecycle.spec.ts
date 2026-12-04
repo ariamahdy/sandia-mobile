@@ -72,23 +72,40 @@ const context = { currentTest: { title: 'E2E-X-001 works', parent: { title: 'Sui
 describe('rootHooks', () => {
   it('leaves the first test of a spec file on the screen its before hooks reached', async () => {
     const { driver, calls } = fakeDriver();
-    await rootHooks(() => 'app', driver).beforeEach.call(context);
+    await rootHooks(() => ({ appId: 'app', clearData: false }), driver).beforeEach.call(context);
     assert.deepEqual(calls, []);
   });
 
   it('resets every later test without clearing the app data', async () => {
     const { driver, calls } = fakeDriver();
-    const hooks = rootHooks(() => 'app', driver);
+    const hooks = rootHooks(() => ({ appId: 'app', clearData: false }), driver);
     await hooks.beforeEach.call(context);
     await hooks.beforeEach.call(context);
     await hooks.beforeEach.call(context);
     assert.deepEqual(calls, ['terminate app', 'activate app', 'terminate app', 'activate app']);
   });
 
+  it('clears the app data for every later test when asked', async () => {
+    const { driver, calls } = fakeDriver();
+    const hooks = rootHooks(() => ({ appId: 'app', clearData: true }), driver);
+    await hooks.beforeEach.call(context);
+    assert.deepEqual(calls, []);
+    await hooks.beforeEach.call(context);
+    await hooks.beforeEach.call(context);
+    assert.deepEqual(calls, [
+      'mobile: clearApp',
+      'mobile: changePermissions',
+      'activate app',
+      'mobile: clearApp',
+      'mobile: changePermissions',
+      'activate app',
+    ]);
+  });
+
   it('fails the test and saves the artifacts when the app cannot be reset', async () => {
     const { driver } = fakeDriver(new Error("'app' is still running after 500ms timeout"));
     const { saved, save } = recorder();
-    const hooks = rootHooks(() => 'app', driver, save);
+    const hooks = rootHooks(() => ({ appId: 'app', clearData: false }), driver, save);
     await hooks.beforeEach.call(context);
     await assert.rejects(
       hooks.beforeEach.call(context),
@@ -100,7 +117,7 @@ describe('rootHooks', () => {
   it('reports both errors when the artifacts cannot be saved either', async () => {
     const { driver } = fakeDriver(new Error('reset broke'));
     const save = () => Promise.reject(new Error('no session'));
-    const hooks = rootHooks(() => 'app', driver, save);
+    const hooks = rootHooks(() => ({ appId: 'app', clearData: false }), driver, save);
     await hooks.beforeEach.call(context);
     await assert.rejects(hooks.beforeEach.call(context), (error: unknown) => {
       assert.ok(error instanceof AggregateError);

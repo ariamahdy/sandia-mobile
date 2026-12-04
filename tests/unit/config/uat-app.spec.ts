@@ -81,6 +81,11 @@ describe('uatSource', () => {
     );
   });
 
+  it('takes CLEAR_DATA_EACH_TEST from the app file', () => {
+    writeApp('app-a', 'APP_PACKAGE=com.example.a\nCLEAR_DATA_EACH_TEST=true\n');
+    assert.equal(uatSource({ ...uat, CLEAR_DATA_EACH_TEST: 'false' }, root).CLEAR_DATA_EACH_TEST, 'true');
+  });
+
   it('takes app values only from the app file, never from private/.env or the root .env', () => {
     writeApp('app-a', 'APP_PATH=apps/a.apk\nAPP_PACKAGE=com.example.a\n');
     const source = { ...uat, APP_PACKAGE: 'com.example.demo', APP_ACTIVITY: '.DemoActivity', BUNDLE_ID: 'com.example.ios' };

@@ -30,8 +30,10 @@ export function appLifecycle(
 
 type HookContext = { currentTest?: { title: string; parent?: { title: string } } };
 
+export type ResetTarget = { appId: string; clearData: boolean };
+
 export function rootHooks(
-  appId: () => string,
+  target: () => ResetTarget,
   app: AppDriver = driver,
   save: SaveArtifacts = saveFailureArtifacts,
 ): { beforeEach: (this: HookContext) => Promise<void> } {
@@ -43,7 +45,8 @@ export function rootHooks(
         return;
       }
       try {
-        await resetApp(appId(), false, app);
+        const { appId, clearData } = target();
+        await resetApp(appId, clearData, app);
       } catch (error) {
         const title = [this.currentTest?.parent?.title, this.currentTest?.title, 'reset'].filter(Boolean).join(' ');
         const saveError = await save(title).then(

@@ -9,6 +9,7 @@ const env: Env = {
   appiumHost: '127.0.0.1',
   appiumPort: 4799,
   noReset: false,
+  clearDataEachTest: false,
   appId: 'com.example.demo',
   appActivity: '.MainActivity',
 };
