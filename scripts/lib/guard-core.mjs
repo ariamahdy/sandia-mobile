@@ -15,6 +15,13 @@ const MESSAGES = {
   unpinned: (detail) => `action ${detail} is not pinned to a commit SHA`,
 };
 
+export const parseDenylist = (text) =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
+    .map((line) => new RegExp(line, 'i'));
+
 export const formatViolation = ({ kind, where, detail }) => `${where}: ${MESSAGES[kind](detail)}`;
 
 const firstHit = (denylist, text) => denylist.find((pattern) => pattern.test(text));

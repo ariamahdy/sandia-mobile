@@ -3,10 +3,18 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 type AddedLine = { commit: string; file: string; line: string };
-type Violation = { kind: string; where: string };
+type Violation = { kind: string; where: string; detail?: string };
+type PrivateGuardInput = {
+  trackedFiles: string[];
+  addedLines: AddedLine[];
+  password: string;
+  readFile?: (path: string) => string | null;
+  denylist?: RegExp[];
+};
 type PrivateGuardModule = {
   MIN_PASSWORD_LENGTH: number;
-  findPrivateViolations: (input: { trackedFiles: string[]; addedLines: AddedLine[]; password: string }) => Violation[];
+  findPrivateViolations: (input: PrivateGuardInput) => Violation[];
+  formatPrivateViolation: (violation: Violation) => string;
   passwordFromEnv: (text: string) => string;
 };
 
@@ -56,6 +64,52 @@ describe('findPrivateViolations', () => {
       password: 'abc',
     });
     assert.deepEqual(found, []);
+  });
+});
+
+describe('findPrivateViolations with the core denylist', () => {
+  const nik = ['3171', '0199', '9999', '0123'].join('');
+  const denylist = [/(?<!\d)\d{16}(?!\d)/i];
+  const texts: Record<string, string> = {
+    'docs/test-cases/a.txt': `first line\nNIK ${nik}\n`,
+    '.env.example': `X=${nik}\n`,
+    'src/clean.ts': 'clean\n',
+  };
+  const readFile = (file: string): string | null => texts[file] ?? null;
+
+  it('flags tracked lines, .env.example included, with file, line and pattern but never the value', async () => {
+    const { findPrivateViolations, formatPrivateViolation } = await load();
+    const found = findPrivateViolations({ trackedFiles: Object.keys(texts), addedLines: [], password: '', readFile, denylist });
+    assert.deepEqual(
+      found.map((v) => [v.kind, v.where]),
+      [
+        ['denylist', 'docs/test-cases/a.txt:2'],
+        ['denylist', '.env.example:1'],
+      ],
+    );
+    const printed = found.map(formatPrivateViolation).join('\n');
+    assert.ok(printed.includes(denylist[0]?.source ?? 'missing'));
+    assert.ok(!printed.includes(nik));
+  });
+
+  it('flags an unpushed added line once per commit and file, without the value', async () => {
+    const { findPrivateViolations, formatPrivateViolation } = await load();
+    const found = findPrivateViolations({
+      trackedFiles: [],
+      addedLines: [
+        { commit: '1234567890abc', file: 'notes.txt', line: `a ${nik}` },
+        { commit: '1234567890abc', file: 'notes.txt', line: `b ${nik}` },
+        { commit: '1234567890abc', file: 'clean.txt', line: 'clean' },
+      ],
+      password: '',
+      readFile,
+      denylist,
+    });
+    assert.deepEqual(
+      found.map((v) => [v.kind, v.where]),
+      [['denylist', '1234567 notes.txt']],
+    );
+    assert.ok(!found.map(formatPrivateViolation).join('\n').includes(nik));
   });
 });
 
