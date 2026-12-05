@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -11,7 +12,7 @@ type GuardInput = {
   denylist: RegExp[];
   workflows: { file: string; text: string }[];
 };
-type GuardModule = { findViolations: (input: GuardInput) => Violation[] };
+type GuardModule = { findViolations: (input: GuardInput) => Violation[]; parseDenylist: (text: string) => RegExp[] };
 
 const load = async () => (await import(pathToFileURL(resolve('scripts/lib/guard-core.mjs')).href)) as GuardModule;
 
@@ -122,5 +123,42 @@ describe('findViolations', () => {
       { kind: 'unpinned', where: '.github/workflows/ci.yml:2', detail: 'actions/checkout@v7' },
       { kind: 'unpinned', where: '.github/workflows/ci.yml:6', detail: 'org/action@main' },
     ]);
+  });
+});
+
+const nik = ['3171', '0199', '9999', '0123'].join('');
+const mobile = ['08', '1234', '5678', '91'].join('');
+const intlMobile = ['+62', '812', '3456', '7891'].join('');
+
+describe('parseDenylist', () => {
+  it('keeps one case-insensitive pattern per line and skips comments and blank lines', async () => {
+    const { parseDenylist } = await load();
+    const patterns = parseDenylist('# comment\n\n  \\bfoo\\b  \nbar\r\n');
+    assert.deepEqual(
+      patterns.map((p) => [p.source, p.flags]),
+      [
+        ['\\bfoo\\b', 'i'],
+        ['bar', 'i'],
+      ],
+    );
+  });
+});
+
+describe('personal-data shapes in scripts/guard.denylist.txt', () => {
+  const hits = async (text: string): Promise<boolean> => {
+    const { parseDenylist } = await load();
+    return parseDenylist(readFileSync('scripts/guard.denylist.txt', 'utf8')).some((p) => p.test(text));
+  };
+
+  it('flags a NIK and Indonesian mobile numbers', async () => {
+    for (const text of [`nik: '${nik}'`, `phone ${mobile}`, `call ${intlMobile}`, `62${mobile.slice(1)}`]) {
+      assert.ok(await hits(text), `${String(text.length)}-character sample was not flagged`);
+    }
+  });
+
+  it('passes synthetic values with six zeros in a row, dates and other lengths', async () => {
+    for (const text of ['3200000000000001', '081200000001', '+62812000000001', '2026-08-01', `${nik}7`, nik.slice(0, 15), '081234567', mobile.replace(/(\d{4})(\d{4})/, '$1-$2-')]) {
+      assert.ok(!(await hits(text)), `${text} was flagged`);
+    }
   });
 });
